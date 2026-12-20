@@ -80,7 +80,8 @@ jobs:
             RUN_ID="$(runs --jq "[.[] | select(.event == \"push\" and .headBranch == \"$TAG\")][0].databaseId // empty")"
             [ -n "$RUN_ID" ] || { echo "::error::No successful Release run for tag $TAG in $SOURCE_REPO"; exit 1; }
           else
-            read -r RUN_ID TAG < <(runs --jq '[.[] | select(.event == "push" and (.headBranch | startswith("v")))][0] // empty | "\(.databaseId) \(.headBranch)"' || true)
+            found="$(runs --jq '[.[] | select(.event == "push" and (.headBranch | startswith("v")))][0] // empty | "\(.databaseId) \(.headBranch)"')"
+            read -r RUN_ID TAG <<< "$found"
             [ -n "${RUN_ID:-}" ] || { echo "No tag build in $SOURCE_REPO yet; nothing to do."; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
           fi
 
