@@ -15,15 +15,3 @@ Releases are built automatically; the source is developed in a separate reposito
 gh workflow run fetch-release.yml -R opolomeji/opolomeji -f tag=v0.1.0
 gh run watch -R opolomeji/opolomeji
 ```
-
-
-
-[text](README.md.md)
-
-Primary repository README (326 lines) for **Ọpọlọ Méjì** (`alcatrace`), a native pure-Rust desktop IDE inspired by VS Code.
-
-## Contents
-
-- Project introduction, features, and screenshots (`images/screens.jpg`).
-- **Architecture Overview:** Cargo workspace diagram (`crates/core`, `crates/backend`, `crates/frontend`, `crates/app`).
-- Build, run, Docker, and development instructions.
