@@ -1,0 +1,135 @@
+name: Fetch release
+
+# Fetches the builds of Ọpọlọ Méjì made by the Release workflow
+# (.github/workflows/release.yml) of the private source repository
+# Artesian-Lab/alcatrace-ide, and publishes them as a release of this
+# repository, where the website (https://opolomeji.github.io) and its
+# install.sh download them.
+#
+#   Schedule (hourly)              -> publish the newest tag build (v*) not yet released here
+#   Actions > Fetch release > Run  -> publish a given tag, or a given run (then tag is required)
+#   repository_dispatch            -> type "alcatrace-release", client_payload: {tag, run_id}
+#
+# Needs the secret ALCATRACE_TOKEN: a fine-grained personal access token,
+# resource owner "Artesian-Lab", repository access limited to
+# Artesian-Lab/alcatrace-ide, with permission Actions: Read-only.
+# Publishing here uses this repository's own GITHUB_TOKEN.
+#
+# File names are fixed: the website and install.sh expect exactly these.
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag, e.g. v0.1.0 (empty: newest tag build)'
+        required: false
+      run_id:
+        description: 'Run id of the source Release workflow (empty: find it by tag)'
+        required: false
+      overwrite:
+        description: 'Replace the files if the release already exists'
+        type: boolean
+        default: false
+  repository_dispatch:
+    types: [alcatrace-release]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-release
+  cancel-in-progress: false
+
+env:
+  SOURCE_REPO: Artesian-Lab/alcatrace-ide
+  SOURCE_WORKFLOW: release.yml
+  APP_NAME: Ọpọlọ Méjì
+  ASSETS: >-
+    opolomeji-macos-arm64.tar.gz
+    opolomeji-macos-x64.tar.gz
+    opolomeji-linux-x64.tar.gz
+    opolomeji-linux-arm64.tar.gz
+    OpoloMeji-win-x64.zip
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find the source build
+        id: find
+        env:
+          GH_TOKEN: ${{ secrets.ALCATRACE_TOKEN }}
+          TAG: ${{ inputs.tag || github.event.client_payload.tag }}
+          RUN_ID: ${{ inputs.run_id || github.event.client_payload.run_id }}
+        run: |
+          set -euo pipefail
+          [ -n "$GH_TOKEN" ] || { echo "::error::Secret ALCATRACE_TOKEN is not set"; exit 1; }
+
+          runs() {
+            gh run list -R "$SOURCE_REPO" --workflow "$SOURCE_WORKFLOW" --status success \
+              --limit 100 --json databaseId,headBranch,event "$@"
+          }
+
+          if [ -n "$RUN_ID" ]; then
+            [ -n "$TAG" ] || TAG="$(gh run view "$RUN_ID" -R "$SOURCE_REPO" --json headBranch,event \
+              --jq 'select(.event == "push" and (.headBranch | startswith("v"))) | .headBranch')"
+            [ -n "$TAG" ] || { echo "::error::Run $RUN_ID is not a tag build: give the tag to publish it under"; exit 1; }
+          elif [ -n "$TAG" ]; then
+            RUN_ID="$(runs --jq "[.[] | select(.event == \"push\" and .headBranch == \"$TAG\")][0].databaseId // empty")"
+            [ -n "$RUN_ID" ] || { echo "::error::No successful Release run for tag $TAG in $SOURCE_REPO"; exit 1; }
+          else
+            read -r RUN_ID TAG < <(runs --jq '[.[] | select(.event == "push" and (.headBranch | startswith("v")))][0] // empty | "\(.databaseId) \(.headBranch)"' || true)
+            [ -n "${RUN_ID:-}" ] || { echo "No tag build in $SOURCE_REPO yet; nothing to do."; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
+          fi
+
+          exists=false
+          if GH_TOKEN="${{ github.token }}" gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exists=true; fi
+
+          skip=false
+          if $exists && [ "${{ inputs.overwrite }}" != "true" ]; then
+            echo "Release $TAG already exists here; nothing to do (run manually with overwrite to replace)."
+            skip=true
+          fi
+
+          echo "Source run: https://github.com/$SOURCE_REPO/actions/runs/$RUN_ID  tag: $TAG"
+          { echo "run_id=$RUN_ID"; echo "tag=$TAG"; echo "exists=$exists"; echo "skip=$skip"; } >> "$GITHUB_OUTPUT"
+
+      - name: Download the builds
+        if: steps.find.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.ALCATRACE_TOKEN }}
+          RUN_ID: ${{ steps.find.outputs.run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p download dist
+          for asset in $ASSETS; do
+            gh run download "$RUN_ID" -R "$SOURCE_REPO" -n "$asset" -D "download/$asset"
+            cp "download/$asset/$asset" "download/$asset/$asset.sha256" dist/
+          done
+          cd dist
+          sha256sum -c *.sha256
+          ls -l
+
+      - name: Publish
+        if: steps.find.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.find.outputs.tag }}
+          EXISTS: ${{ steps.find.outputs.exists }}
+        run: |
+          set -euo pipefail
+          notes="$APP_NAME ${TAG#v}
+
+          Install on macOS or Linux:
+
+              curl -fsSL https://opolomeji.github.io/install.sh | sh
+
+          Or download the file for your system below (Windows: unzip and run opolo-meji.exe)."
+          if [ "$EXISTS" = "true" ]; then
+            gh release upload "$TAG" dist/* -R "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" dist/* -R "$GITHUB_REPOSITORY" --target main \
+              --title "$APP_NAME ${TAG#v}" --notes "$notes"
+          fi
