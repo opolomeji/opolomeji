@@ -9,3 +9,9 @@ curl -fsSL https://opolomeji.github.io/install.sh | sh
 ```
 
 Releases are built automatically; the source is developed in a separate repository. The [Fetch release](.github/workflows/fetch-release.yml) workflow pulls each tagged build from there and publishes it here.
+
+
+```bash
+gh workflow run fetch-release.yml -R opolomeji/opolomeji -f tag=v0.1.0
+gh run watch -R opolomeji/opolomeji
+```
