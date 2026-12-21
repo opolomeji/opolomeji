@@ -7,6 +7,7 @@ the platform's own web view as a native child view of the IDE window. The OS com
 draws and scrolls it directly, so scrolling, video and animations run at native speed.
 
 Consequences of being a native view:
+
 - egui positions it every frame via [`NativeWebView::show_at`]; it is hidden whenever the
 
 ## File Details

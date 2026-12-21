@@ -21,11 +21,11 @@ If `~/.local/bin` is not on your `PATH`, the installer prints the line to add to
 
 To change what it does, set these environment variables:
 
-| Variable | Default | Effect |
-| --- | --- | --- |
-| `OPOLOMEJI_VERSION` | `latest` | Release tag to install, e.g. `v0.1.0` |
-| `OPOLOMEJI_BIN_DIR` | `~/.local/bin` | Where executables go |
-| `OPOLOMEJI_APP_DIR` | `/Applications` | macOS only: where the `.app` goes |
+| Variable            | Default         | Effect                                |
+| ------------------- | --------------- | ------------------------------------- |
+| `OPOLOMEJI_VERSION` | `latest`        | Release tag to install, e.g. `v0.1.0` |
+| `OPOLOMEJI_BIN_DIR` | `~/.local/bin`  | Where executables go                  |
+| `OPOLOMEJI_APP_DIR` | `/Applications` | macOS only: where the `.app` goes     |
 
 ```sh
 curl -fsSL https://opolomeji.github.io/install.sh | OPOLOMEJI_VERSION=v0.1.0 sh
@@ -56,13 +56,13 @@ On Windows, delete the folder you unzipped.
 
 ## Builds
 
-| System | File |
-| --- | --- |
+| System               | File                           |
+| -------------------- | ------------------------------ |
 | macOS, Apple silicon | `opolomeji-macos-arm64.tar.gz` |
-| macOS, Intel | `opolomeji-macos-x64.tar.gz` |
-| Linux x64 | `opolomeji-linux-x64.tar.gz` |
-| Linux arm64 | `opolomeji-linux-arm64.tar.gz` |
-| Windows x64 | `OpoloMeji-win-x64.zip` |
+| macOS, Intel         | `opolomeji-macos-x64.tar.gz`   |
+| Linux x64            | `opolomeji-linux-x64.tar.gz`   |
+| Linux arm64          | `opolomeji-linux-arm64.tar.gz` |
+| Windows x64          | `OpoloMeji-win-x64.zip`        |
 
 Each file has a `.sha256` file next to it. To check a download by hand:
 

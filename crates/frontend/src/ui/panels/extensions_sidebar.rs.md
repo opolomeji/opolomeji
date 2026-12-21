@@ -5,10 +5,11 @@ VS Code / Open VSX extensions sidebar panel for searching, assessing compatibili
 ## Module Documentation
 
 The Extensions side panel, in two tabs kept apart:
+
 - IDE: VS Code / Antigravity extensions (installed, Open VSX matches while searching,
-those in your other editors) and the IDE's built-in features.
+  those in your other editors) and the IDE's built-in features.
 - Browser: wallets and Chrome / Firefox extensions for the IDE browser, and web3
-marketplace matches while searching.
+  marketplace matches while searching.
 
 Each card shows the logo, name, version, description and state.
 Clicking a card selects it; its details and controls show beside the list
